@@ -1,49 +1,56 @@
 import { v4 as uuidv4 } from "uuid";
 
-let notes = [];
+import Note from "../models/Note.js";
 
 // GET all notes
 export async function getAllNotes(req, res) {
-  res.status(200).json(notes);
+  try {
+    const notes = await Note.find();
+    res.json(notes);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
 
 // POST create note
 export async function createNotes(req, res) {
   const { title, content } = req.body;
-  if (!title || !content)
+  if (!title || !content) {
     return res.status(400).json({ error: "Title and content required" });
-
-  const note = { id: uuidv4(), title, content };
-  notes.push(note);
-  res.status(201).json(note);
+  }
+  try {
+    const note = await Note.create({ title, content });
+    res.status(201).json(note);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
 
-// PUT update note by id
+// PUT update note
 export async function updateNotes(req, res) {
   const { id } = req.params;
   const { title, content } = req.body;
-
-  const index = notes.findIndex((note) => note.id === id);
-  if (index === -1) return res.status(404).json({ error: "Note not found" });
-
-  if (!title || !content)
-    return res.status(400).json({ error: "Title and content required" });
-
-  notes[index] = { id, title, content };
-  res.status(200).json(notes[index]);
+  try {
+    const note = await Note.findByIdAndUpdate(
+      id,
+      { title, content },
+      { new: true }
+    );
+    if (!note) return res.status(404).json({ error: "Note not found" });
+    res.json(note);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
 
-// DELETE note by id
+// DELETE note
 export async function deleteNotes(req, res) {
   const { id } = req.params;
-
-  const index = notes.findIndex((note) => note.id === id);
-  if (index === -1) return res.status(404).json({ error: "Note not found" });
-
-  const deletedNote = notes.splice(index, 1)[0];
-  res.status(200).json(deletedNote);
-}
-
-export async function resetNotes() {
-  notes = [];
+  try {
+    const note = await Note.findByIdAndDelete(id);
+    if (!note) return res.status(404).json({ error: "Note not found" });
+    res.json(note);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
